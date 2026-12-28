@@ -1,37 +1,64 @@
 # Code Review Report — Лабораторная работа №2
 
-**ФИО:** Ушаков Роман Сергеевич
-**Группа:** 6312
-**Вариант:** Y
+ФИО: Ушаков Роман Сергеевич
+Группа: 6312
+Вариант: 61
 
 ## Исходный код
-
-Публичный учебный файл `sample_calculator.py` из репозитория `agno-agi/agno`:
+sample_calculator.py из репозитория agno-agi/agno:
 https://github.com/agno-agi/agno/blob/main/cookbook/01_showcase/01_agents/code_review/examples/sample_calculator.py
-
-Файл содержит намеренно внедрённые ошибки и используется для тестирования систем автоматического code review [citation:3].
-
----
 
 ## Замечания
 
-### 1. Деление на ноль без проверки
+### 1. Деление на ноль
+Тип: потенциальная ошибка (ZeroDivisionError)
+Описание: метод divide не проверяет b == 0.
+Исправление: добавить проверку if b == 0: raise ValueError.
 
-**Файл:** `sample_calculator.py`, метод `divide`
-**Тип проблемы:** потенциальная ошибка времени выполнения (RuntimeError)
-**Описание:** Метод `divide` выполняет `a / b` без проверки `b == 0`. При вызове `calc.divide(10, 0)` программа упадёт с `ZeroDivisionError`.
-**Исправление:**
-```python
-# До
-def divide(self, a, b):
-    result = a / b
-    self.history.append(f"{a} / {b} = {result}")
-    return result
+### 2. Бесконечная рекурсия в factorial
+Тип: переполнение стека (RecursionError), отсутствие базового случая.
+Описание: factorial вызывает себя без условия остановки.
+Исправление: добавить if n <= 1: return 1.
 
-# После
-def divide(self, a, b):
-    if b == 0:
-        raise ValueError("Деление на ноль невозможно")
-    result = a / b
-    self.history.append(f"{a} / {b} = {result}")
-    return result
+### 3. Утечка файлового дескриптора
+Тип: нарушение управления ресурсами.
+Описание: open() без закрытия в save_history_to_file.
+Исправление: использовать with open(...) as f.
+
+### 4. SQL-инъекция
+Тип: уязвимость безопасности (SQL Injection).
+Описание: f-строка в process_calculation подставляет ввод без параметризации.
+Исправление: использовать параметризованный запрос с placeholders.
+
+### 5. eval() на пользовательском вводе
+Тип: уязвимость (Code Injection).
+Описание: calculate_from_input вызывает eval() на вводе пользователя.
+Исправление: заменить на ast.parse + безопасный eval с пустым __builtins__.
+
+### 6. Мутабельный аргумент по умолчанию
+Тип: ловушка Python (Mutable Default Argument).
+Описание: batch_calculate(operations, results=[]).
+Исправление: results=None, внутри if results is None: results = [].
+
+### 7. Пустой список в calculate_average
+Тип: потенциальная ошибка (ZeroDivisionError).
+Описание: деление на len(numbers) без проверки.
+Исправление: if not numbers: raise ValueError.
+
+### 8. Off-by-one в find_max
+Тип: логическая ошибка.
+Описание: range(1, len(numbers) + 1) выходит за пределы списка.
+Исправление: range(1, len(numbers)).
+
+### 9. Логирование секретов
+Тип: утечка конфиденциальной информации.
+Описание: в лог выводятся DB_PASSWORD и API_KEY.
+Исправление: убрать пароли и ключи из логов.
+
+### 10. Отсутствие super().__init__()
+Тип: нарушение наследования.
+Описание: AdvancedCalculator.__init__ не вызывает super().__init__().
+Исправление: добавить super().__init__() в начало __init__.
+
+## Вывод
+10 проблем: 4 критические, 4 высокие, 2 средние. Рекомендация: Changes Requested.
